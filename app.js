@@ -95,7 +95,12 @@ const state = {
 
 const patternOpacityByMode = {
   light: 0.32,
-  dark: 0.24,
+  dark: 0.32,
+};
+
+const sourceRatio = {
+  width: 375,
+  height: 812,
 };
 
 const preview = document.querySelector("#preview");
@@ -208,17 +213,17 @@ async function exportWallpaper() {
 
   try {
     const [background, pattern] = await Promise.all([loadImage(current.background[1]), loadImage(current.pattern[1])]);
-    const tiledPattern = createTiledPattern(pattern, width, height);
+    const tileCanvas = createPatternTile(pattern, width, height);
     context.clearRect(0, 0, width, height);
 
     if (state.mode === "dark") {
       context.fillStyle = "#000000";
       context.fillRect(0, 0, width, height);
-      drawMaskedOverlay(context, background, tiledPattern, width, height);
+      drawMaskedOverlay(context, background, tileCanvas, width, height);
     } else {
       context.drawImage(background, 0, 0, width, height);
       context.globalAlpha = patternOpacityByMode.light;
-      context.drawImage(tiledPattern, 0, 0);
+      fillWithTile(context, tileCanvas, width, height);
       context.globalAlpha = 1;
     }
 
@@ -238,27 +243,28 @@ async function exportWallpaper() {
   }
 }
 
-function createTiledPattern(pattern, width, height) {
-  const patternCanvas = document.createElement("canvas");
-  patternCanvas.width = width;
-  patternCanvas.height = height;
-
+function createPatternTile(pattern, width, height) {
   const tileCanvas = document.createElement("canvas");
-  tileCanvas.width = Math.ceil(width / 2);
-  tileCanvas.height = Math.ceil(height / 2);
+  const portraitTileHeight = height / 2;
+  const landscapeTileWidth = width / 4;
+  const tileWidth = width > height ? landscapeTileWidth : portraitTileHeight * (sourceRatio.width / sourceRatio.height);
+  const tileHeight = tileWidth * (sourceRatio.height / sourceRatio.width);
 
+  tileCanvas.width = Math.ceil(tileWidth);
+  tileCanvas.height = Math.ceil(tileHeight);
   const tileContext = tileCanvas.getContext("2d");
   tileContext.drawImage(pattern, 0, 0, tileCanvas.width, tileCanvas.height);
 
-  const patternContext = patternCanvas.getContext("2d");
-  const repeatedPattern = patternContext.createPattern(tileCanvas, "repeat");
-  patternContext.fillStyle = repeatedPattern;
-  patternContext.fillRect(0, 0, width, height);
-
-  return patternCanvas;
+  return tileCanvas;
 }
 
-function drawMaskedOverlay(context, background, patternCanvas, width, height) {
+function fillWithTile(context, tileCanvas, width, height) {
+  const repeatedPattern = context.createPattern(tileCanvas, "repeat");
+  context.fillStyle = repeatedPattern;
+  context.fillRect(0, 0, width, height);
+}
+
+function drawMaskedOverlay(context, background, tileCanvas, width, height) {
   const maskCanvas = document.createElement("canvas");
   const maskContext = maskCanvas.getContext("2d");
   maskCanvas.width = width;
@@ -266,10 +272,10 @@ function drawMaskedOverlay(context, background, patternCanvas, width, height) {
 
   maskContext.drawImage(background, 0, 0, width, height);
   maskContext.globalCompositeOperation = "destination-in";
-  maskContext.drawImage(patternCanvas, 0, 0);
+  fillWithTile(maskContext, tileCanvas, width, height);
 
   context.globalAlpha = patternOpacityByMode.dark;
-  context.drawImage(patternCanvas, 0, 0);
+  fillWithTile(context, tileCanvas, width, height);
   context.globalAlpha = 1;
   context.globalCompositeOperation = "overlay";
   context.drawImage(maskCanvas, 0, 0);

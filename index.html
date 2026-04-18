@@ -62,12 +62,21 @@
           <label class="field">
             <span>尺寸</span>
             <select id="sizeSelect">
-              <option value="1440x3118">1440 x 3118 2K</option>
-              <option value="1080x2339">1080 x 2339</option>
-              <option value="750x1624">750 x 1624 预览比例</option>
+              <optgroup label="手机竖屏">
+                <option value="1440x3118">1440 x 3118 2K</option>
+                <option value="1080x2339">1080 x 2339</option>
+                <option value="750x1624">750 x 1624 预览比例</option>
+              </optgroup>
+              <optgroup label="Mac 电脑壁纸">
+                <option value="5120x2880">5120 x 2880 iMac 5K</option>
+                <option value="5120x3200">5120 x 3200 MacBook 16:10 5K</option>
+                <option value="3840x2160">3840 x 2160 4K UHD</option>
+                <option value="3456x2234">3456 x 2234 MacBook Pro 16</option>
+                <option value="3024x1964">3024 x 1964 MacBook Pro 14</option>
+              </optgroup>
             </select>
           </label>
-          <p class="hint">导出文件会合并背景和 SVG 图案，不会上传素材。</p>
+          <p class="hint">导出文件会合并背景和 SVG 图案，支持手机竖屏和 Mac 桌面尺寸。</p>
         </section>
       </aside>
     </main>

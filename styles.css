@@ -156,31 +156,42 @@ h1 {
   background: #000000;
 }
 
-.phone-preview img {
+.phone-preview img,
+.preview-layer {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: fill;
   user-select: none;
   pointer-events: none;
+}
+
+.phone-preview img {
+  object-fit: fill;
+}
+
+.preview-layer {
+  background-position: 0 0;
+  background-repeat: repeat;
 }
 
 #previewTint {
   opacity: 0;
   z-index: 2;
+  background-size: 100% 100%;
 }
 
 #previewPattern {
   z-index: 1;
+  background-size: 50% 50%;
 }
 
 .phone-preview.dark-preview #previewTint {
   mix-blend-mode: overlay;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-size: 50% 50%;
+  mask-size: 50% 50%;
 }
 
 .control-panel {

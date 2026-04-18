@@ -20,8 +20,8 @@
         <div class="preview-stage">
           <div class="phone-preview" id="preview">
             <img id="previewBg" alt="当前背景预览" />
-            <img id="previewTint" alt="" aria-hidden="true" />
-            <img id="previewPattern" alt="当前 SVG 图案预览" />
+            <div id="previewPattern" class="preview-layer" role="img" aria-label="当前 SVG 图案预览"></div>
+            <div id="previewTint" class="preview-layer" aria-hidden="true"></div>
           </div>
         </div>
       </section>
@@ -62,9 +62,9 @@
           <label class="field">
             <span>尺寸</span>
             <select id="sizeSelect">
-              <option value="1440x3120">1440 x 3120 原始比例</option>
-              <option value="1440x2560">1440 x 2560 竖屏 2K</option>
-              <option value="1080x2340">1080 x 2340 手机比例</option>
+              <option value="1440x3118">1440 x 3118 2K</option>
+              <option value="1080x2339">1080 x 2339</option>
+              <option value="750x1624">750 x 1624 预览比例</option>
             </select>
           </label>
           <p class="hint">导出文件会合并背景和 SVG 图案，不会上传素材。</p>

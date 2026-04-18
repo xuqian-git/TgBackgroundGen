@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Telegram Wallpaper Maker</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="workspace" aria-label="壁纸预览">
+        <div class="topbar">
+          <div>
+            <p class="eyebrow">TELEGRAM WALLPAPER</p>
+            <h1>壁纸合成器</h1>
+          </div>
+          <button id="downloadBtn" class="primary-action" type="button">导出 PNG</button>
+        </div>
+
+        <div class="preview-stage">
+          <div class="phone-preview" id="preview">
+            <img id="previewBg" alt="当前背景预览" />
+            <img id="previewPattern" alt="当前 SVG 图案预览" />
+          </div>
+        </div>
+      </section>
+
+      <aside class="control-panel" aria-label="壁纸设置">
+        <section class="control-section">
+          <div class="section-heading">
+            <span>01</span>
+            <h2>风格</h2>
+          </div>
+          <div class="segmented" role="group" aria-label="选择明暗风格">
+            <button class="segment active" type="button" data-mode="light">亮色</button>
+            <button class="segment" type="button" data-mode="dark">暗色</button>
+          </div>
+        </section>
+
+        <section class="control-section">
+          <div class="section-heading">
+            <span>02</span>
+            <h2>背景</h2>
+          </div>
+          <div id="backgroundGrid" class="asset-grid compact"></div>
+        </section>
+
+        <section class="control-section">
+          <div class="section-heading">
+            <span>03</span>
+            <h2>SVG 图案</h2>
+          </div>
+          <div id="patternGrid" class="asset-grid"></div>
+        </section>
+
+        <section class="control-section">
+          <div class="section-heading">
+            <span>04</span>
+            <h2>导出</h2>
+          </div>
+          <label class="field">
+            <span>尺寸</span>
+            <select id="sizeSelect">
+              <option value="1440x3120">1440 x 3120 原始比例</option>
+              <option value="1440x2560">1440 x 2560 竖屏 2K</option>
+              <option value="1080x2340">1080 x 2340 手机比例</option>
+            </select>
+          </label>
+          <p class="hint">导出文件会合并背景和 SVG 图案，不会上传素材。</p>
+        </section>
+      </aside>
+    </main>
+
+    <canvas id="exportCanvas" hidden></canvas>
+    <script src="./app.js"></script>
+  </body>
+</html>

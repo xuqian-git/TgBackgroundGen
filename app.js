@@ -1,16 +1,19 @@
+const sharedBackgrounds = [
+  ["Autumn", "Light background/Gradient=Autumn.svg"],
+  ["Default Light", "Light background/Gradient=Default Light.svg"],
+  ["Frosty morning", "Light background/Gradient=Frosty morning.svg"],
+  ["Fresh morning", "Light background/Gradient=TG pattern Light, Property 2=BG Gradient, Property 3=Fresh morning.svg"],
+  ["Iridescent", "Light background/Gradient=Iridescent.svg"],
+  ["Spring", "Light background/Gradient=Spring.svg"],
+  ["Summer", "Light background/Gradient=Summer.svg"],
+  ["Warm Winter", "Light background/Gradient=Warm Winter.svg"],
+  ["Cold sunrise", "Light background/Gradient=Сold sunrise.svg"],
+  ["Default Dark", "Dark background/Gradient=Default Dark.svg"],
+  ["Polar Lights", "Dark background/Gradient=Polar Lights.svg"],
+];
+
 const assets = {
   light: {
-    backgrounds: [
-      ["Autumn", "Light background/Gradient=Autumn.svg"],
-      ["Default Light", "Light background/Gradient=Default Light.svg"],
-      ["Frosty morning", "Light background/Gradient=Frosty morning.svg"],
-      ["Fresh morning", "Light background/Gradient=TG pattern Light, Property 2=BG Gradient, Property 3=Fresh morning.svg"],
-      ["Iridescent", "Light background/Gradient=Iridescent.svg"],
-      ["Spring", "Light background/Gradient=Spring.svg"],
-      ["Summer", "Light background/Gradient=Summer.svg"],
-      ["Warm Winter", "Light background/Gradient=Warm Winter.svg"],
-      ["Cold sunrise", "Light background/Gradient=Сold sunrise.svg"],
-    ],
     patterns: [
       ["Cartoon Space", "Light Telegram SVG/Theme=Cartoon Space.svg"],
       ["Cats", "Light Telegram SVG/Theme=Cats.svg"],
@@ -47,10 +50,6 @@ const assets = {
     ],
   },
   dark: {
-    backgrounds: [
-      ["Default Dark", "Dark background/Gradient=Default Dark.svg"],
-      ["Polar Lights", "Dark background/Gradient=Polar Lights.svg"],
-    ],
     patterns: [
       ["Cartoon Space", "Dark Telegram SVG/Theme=Cartoon Space.svg"],
       ["Cats", "Dark Telegram SVG/Theme=Cats.svg"],
@@ -94,17 +93,25 @@ const state = {
   patternIndex: 1,
 };
 
+const patternOpacityByMode = {
+  light: 0.32,
+  dark: 0.24,
+};
+
+const preview = document.querySelector("#preview");
 const previewBg = document.querySelector("#previewBg");
+const previewTint = document.querySelector("#previewTint");
 const previewPattern = document.querySelector("#previewPattern");
 const backgroundGrid = document.querySelector("#backgroundGrid");
 const patternGrid = document.querySelector("#patternGrid");
 const sizeSelect = document.querySelector("#sizeSelect");
 const canvas = document.querySelector("#exportCanvas");
+const downloadBtn = document.querySelector("#downloadBtn");
+const imageCache = new Map();
 
 document.querySelectorAll("[data-mode]").forEach((button) => {
   button.addEventListener("click", () => {
     state.mode = button.dataset.mode;
-    state.backgroundIndex = 0;
     state.patternIndex = 0;
     document.querySelectorAll("[data-mode]").forEach((item) => item.classList.toggle("active", item === button));
     renderControls();
@@ -112,14 +119,15 @@ document.querySelectorAll("[data-mode]").forEach((button) => {
   });
 });
 
-document.querySelector("#downloadBtn").addEventListener("click", exportWallpaper);
+downloadBtn.addEventListener("click", exportWallpaper);
 
 function renderControls() {
-  renderAssetGrid(backgroundGrid, assets[state.mode].backgrounds, state.backgroundIndex, "background");
+  renderAssetGrid(backgroundGrid, sharedBackgrounds, state.backgroundIndex, "background");
   renderAssetGrid(patternGrid, assets[state.mode].patterns, state.patternIndex, "pattern");
 }
 
 function renderAssetGrid(root, items, activeIndex, type) {
+  root.dataset.type = type;
   root.replaceChildren(
     ...items.map(([name, path], index) => {
       const button = document.createElement("button");
@@ -128,16 +136,25 @@ function renderAssetGrid(root, items, activeIndex, type) {
       button.title = name;
       button.addEventListener("click", () => {
         state[`${type}Index`] = index;
-        renderControls();
+        setActiveButton(root, index);
         updatePreview();
       });
 
       const thumb = document.createElement("span");
-      thumb.className = "thumb";
-      const image = document.createElement("img");
-      image.src = encodeURI(path);
-      image.alt = name;
-      thumb.append(image);
+      thumb.className = `thumb ${type === "pattern" ? "pattern-thumb" : ""}`;
+
+      if (type === "background") {
+        const image = document.createElement("img");
+        image.src = encodeURI(path);
+        image.alt = name;
+        image.loading = "lazy";
+        image.decoding = "async";
+        thumb.append(image);
+      } else {
+        const mark = document.createElement("span");
+        mark.textContent = "SVG";
+        thumb.append(mark);
+      }
 
       const label = document.createElement("strong");
       label.textContent = name;
@@ -147,16 +164,33 @@ function renderAssetGrid(root, items, activeIndex, type) {
   );
 }
 
+function setActiveButton(root, activeIndex) {
+  root.querySelectorAll(".asset-button").forEach((button, index) => {
+    button.classList.toggle("active", index === activeIndex);
+  });
+}
+
 function updatePreview() {
   const current = getCurrentAssets();
-  previewBg.src = encodeURI(current.background[1]);
-  previewPattern.src = encodeURI(current.pattern[1]);
+  const backgroundUrl = encodeURI(current.background[1]);
+  const patternUrl = encodeURI(current.pattern[1]);
+
+  previewBg.src = backgroundUrl;
+  previewTint.src = backgroundUrl;
+  previewPattern.src = patternUrl;
+  preview.classList.toggle("dark-preview", state.mode === "dark");
+  previewBg.style.opacity = state.mode === "dark" ? 0 : 1;
+  previewTint.style.opacity = state.mode === "dark" ? 1 : 0;
+  previewTint.style.webkitMaskImage = state.mode === "dark" ? `url("${patternUrl}")` : "";
+  previewTint.style.maskImage = state.mode === "dark" ? `url("${patternUrl}")` : "";
+  previewPattern.style.opacity = patternOpacityByMode[state.mode];
+  previewPattern.style.visibility = "visible";
 }
 
 function getCurrentAssets() {
   const currentMode = assets[state.mode];
   return {
-    background: currentMode.backgrounds[state.backgroundIndex],
+    background: sharedBackgrounds[state.backgroundIndex],
     pattern: currentMode.patterns[state.patternIndex],
   };
 }
@@ -165,17 +199,27 @@ async function exportWallpaper() {
   const [width, height] = sizeSelect.value.split("x").map(Number);
   const current = getCurrentAssets();
   const context = canvas.getContext("2d");
-  const previousText = document.querySelector("#downloadBtn").textContent;
+  const previousText = downloadBtn.textContent;
 
   canvas.width = width;
   canvas.height = height;
-  document.querySelector("#downloadBtn").textContent = "生成中";
+  downloadBtn.disabled = true;
+  downloadBtn.textContent = "生成中";
 
   try {
     const [background, pattern] = await Promise.all([loadImage(current.background[1]), loadImage(current.pattern[1])]);
     context.clearRect(0, 0, width, height);
-    context.drawImage(background, 0, 0, width, height);
-    context.drawImage(pattern, 0, 0, width, height);
+
+    if (state.mode === "dark") {
+      context.fillStyle = "#000000";
+      context.fillRect(0, 0, width, height);
+      drawMaskedOverlay(context, background, pattern, width, height);
+    } else {
+      context.drawImage(background, 0, 0, width, height);
+      context.globalAlpha = patternOpacityByMode.light;
+      context.drawImage(pattern, 0, 0, width, height);
+      context.globalAlpha = 1;
+    }
 
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png", 1));
     const link = document.createElement("a");
@@ -188,17 +232,42 @@ async function exportWallpaper() {
     console.error(error);
     alert("导出失败，请通过本地服务器打开页面后重试。");
   } finally {
-    document.querySelector("#downloadBtn").textContent = previousText;
+    downloadBtn.disabled = false;
+    downloadBtn.textContent = previousText;
   }
 }
 
+function drawMaskedOverlay(context, background, pattern, width, height) {
+  const maskCanvas = document.createElement("canvas");
+  const maskContext = maskCanvas.getContext("2d");
+  maskCanvas.width = width;
+  maskCanvas.height = height;
+
+  maskContext.drawImage(background, 0, 0, width, height);
+  maskContext.globalCompositeOperation = "destination-in";
+  maskContext.drawImage(pattern, 0, 0, width, height);
+
+  context.globalAlpha = patternOpacityByMode.dark;
+  context.drawImage(pattern, 0, 0, width, height);
+  context.globalAlpha = 1;
+  context.globalCompositeOperation = "overlay";
+  context.drawImage(maskCanvas, 0, 0);
+  context.globalCompositeOperation = "source-over";
+}
+
 function loadImage(path) {
-  return new Promise((resolve, reject) => {
+  if (imageCache.has(path)) {
+    return imageCache.get(path);
+  }
+
+  const promise = new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = reject;
     image.src = encodeURI(path);
   });
+  imageCache.set(path, promise);
+  return promise;
 }
 
 function slugify(value) {
